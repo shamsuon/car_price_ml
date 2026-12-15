@@ -1,4 +1,5 @@
 import pandas as pd
+import numpy as np
 
 import joblib
 from sklearn.compose import ColumnTransformer
@@ -6,7 +7,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import OrdinalEncoder
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 
@@ -56,14 +57,6 @@ X = df[FEATURES]
 y = df[TARGET]
 
 
-# Numeric features
-NUMERIC_FEATURES = [
-    "year",
-    "odometer",
-]
-
-
-# Categorical features
 CATEGORICAL_FEATURES = [
     "manufacturer",
     "model",
@@ -78,51 +71,34 @@ CATEGORICAL_FEATURES = [
     "state",
 ]
 
+NUMERIC_FEATURES = ["year", "odometer"]
 
-# Numeric preprocessing
-numeric_transformer = Pipeline(
-    steps=[
-        (
-            "imputer",
-            SimpleImputer(strategy="median"),
-        ),
-    ]
-)
-
-
-# Categorical preprocessing
-categorical_transformer = Pipeline(
-    steps=[
-        (
-            "imputer",
-            SimpleImputer(strategy="most_frequent"),
-        ),
-        (
-            "encoder",
-            OneHotEncoder(
-                handle_unknown="ignore",
-                min_frequency=10,
-                sparse_output=False,
-            ),
-        ),
-    ]
-)
-
-
-# Combine preprocessing
 preprocessor = ColumnTransformer(
     transformers=[
         (
             "numeric",
-            numeric_transformer,
+            SimpleImputer(strategy="median"),
             NUMERIC_FEATURES,
         ),
         (
             "categorical",
-            categorical_transformer,
+            Pipeline(
+                steps=[
+                    ("imputer", SimpleImputer(strategy="most_frequent")),
+                    (
+                        "encoder",
+                        OrdinalEncoder(
+                            handle_unknown="use_encoded_value",
+                            unknown_value=np.nan,
+                            max_categories=255,
+                        ),
+                    ),
+                ]
+            ),
             CATEGORICAL_FEATURES,
         ),
-    ]
+    ],
+    verbose_feature_names_out=False,
 )
 
 
@@ -134,23 +110,20 @@ X_train, X_test, y_train, y_test = train_test_split(
     random_state=42,
 )
 
-
 print("Total samples:", len(X))
 print("Training samples:", len(X_train))
 print("Testing samples:", len(X_test))
 
 
-# Machine Learning model
 model = HistGradientBoostingRegressor(
-    max_iter=200,
-    learning_rate=0.08,
-    max_leaf_nodes=31,
+    max_iter=2500,
+    max_leaf_nodes=255,
+    learning_rate=0.05,
+    l2_regularization=1.0,
+    categorical_features=[False, False] + [True] * len(CATEGORICAL_FEATURES),
+    early_stopping=False,
     random_state=42,
 )
-
-
-print("\nTraining model...")
-
 
 model_pipeline = Pipeline(
     steps=[
@@ -159,15 +132,13 @@ model_pipeline = Pipeline(
     ]
 )
 
-
+print("\nTraining model...")
 model_pipeline.fit(X_train, y_train)
-
-
 print("Model training completed.")
 
 
 # Make predictions
-y_pred = model_pipeline.predict(X_test)
+y_pred = model_pipeline.predict(X_test).clip(0)
 print("\nPrediction check:")
 print("Minimum prediction:", y_pred.min())
 print("Maximum prediction:", y_pred.max())
