@@ -4,4 +4,6 @@ __pycache__/
 venv/
 .env
 *.log
-vehicles.csv
+Dataset/
+models/price_gb/model.joblib
+

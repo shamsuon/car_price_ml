@@ -1,6 +1,7 @@
+from pathlib import Path
 import pandas as pd
 
-FILE = "vehicles.csv"
+FILE = Path(__file__).resolve().parents[1] / "Dataset" / "vehicles.csv"
 
 df = pd.read_csv(FILE, nrows=10_000)
 
@@ -18,6 +19,7 @@ print(df.dtypes)
 
 print("\nMissing values:")
 print(df.isnull().sum())
+
 print("\nPrice statistics:")
 print(df["price"].describe())
 

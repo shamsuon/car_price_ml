@@ -1,6 +1,7 @@
+from pathlib import Path
 import pandas as pd
 
-FILE = "vehicles.csv"
+FILE = Path(__file__).resolve().parents[1] / "Dataset" / "vehicles.csv"
 
 features = [
     "price",
@@ -20,11 +21,7 @@ features = [
     "state",
 ]
 
-df = pd.read_csv(
-    FILE,
-    usecols=features,
-    low_memory=False
-)
+df = pd.read_csv(FILE, usecols=features, low_memory=False)
 
 print("Original shape:")
 print(df.shape)
